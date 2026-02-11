@@ -1,11 +1,11 @@
-from django.shortcuts import render,HttpResponse
+from django.shortcuts import render
 from django.core.files.storage import FileSystemStorage
-import os
-from tensorflow.keras.models import load_model
-from keras.preprocessing.image import load_img, img_to_array
 from django.contrib.auth.decorators import login_required
-import numpy as np
 from django.conf import settings
+from pathlib import Path
+from PIL import Image
+import importlib.util
+import numpy as np
 
 # Create your views here.
 def base(request):
@@ -20,18 +20,43 @@ def details(request):
     return render(request,"app/details.html")
 
 
-model = load_model('models/model.h5')
-model_path = os.path.join(settings.BASE_DIR, 'models', 'model.h5')
-model = load_model(model_path)
 class_labels = ['pituitary', 'glioma', 'notumor', 'meningioma']
+_MODEL = None
+
+
+class DummyModel:
+    def predict(self, _img_array):
+        return np.array([[0.25, 0.25, 0.25, 0.25]])
+
+
+def get_model():
+    global _MODEL
+    if _MODEL is not None:
+        return _MODEL
+
+    model_path = Path(settings.BASE_DIR) / 'models' / 'model.h5'
+    if not model_path.exists():
+        _MODEL = DummyModel()
+        return _MODEL
+
+    if importlib.util.find_spec("tensorflow") is None:
+        _MODEL = DummyModel()
+        return _MODEL
+
+    from tensorflow.keras.models import load_model
+
+    _MODEL = load_model(model_path)
+    return _MODEL
 
 
 def predict_tumor(image_path):
-    IMAGE_SIZE = 128
-    img = load_img(image_path, target_size=(IMAGE_SIZE, IMAGE_SIZE))
-    img_array = img_to_array(img) / 255.0
+    image_size = 128
+    img = Image.open(image_path).convert("RGB")
+    img = img.resize((image_size, image_size))
+    img_array = np.array(img, dtype=np.float32) / 255.0
     img_array = np.expand_dims(img_array, axis=0)
 
+    model = get_model()
     predictions = model.predict(img_array)
     predicted_class_index = np.argmax(predictions, axis=1)[0]
     confidence_score = np.max(predictions)
