@@ -4,6 +4,35 @@ Overview
 
 NeuroCare AI is a deep learning-powered web-based tool designed to detect and classify brain tumors from MRI scans. Built with VGG16 and an intuitive Django-based frontend, this system aids early diagnosis, supporting healthcare professionals in medical decision-making.
 
+Quickstart (Local Demo)
+
+This demo mode runs the web UI even if you do not have the trained model file yet. When `models/model.h5` is missing (or TensorFlow is unavailable), the app falls back to a lightweight dummy model so you can showcase the workflow on a live page.
+
+1. Create and activate a virtual environment.
+2. Install dependencies:
+   `pip install -r requirements.txt`
+3. Run migrations:
+   `python manage.py migrate`
+4. Start the server:
+   `python manage.py runserver`
+5. Open `http://127.0.0.1:8000/` in your browser.
+
+Full Model Mode (Optional)
+
+To use real predictions, place your trained model at `models/model.h5` and ensure TensorFlow is installed. The app will load the model automatically and use real predictions instead of the demo fallback.
+
+Making It Live (Resume-Friendly)
+
+You can deploy this project for free using services like Render, Railway, or Fly.io:
+
+1. Push the repo to GitHub.
+2. Create a new web service from your GitHub repo.
+3. Use the following start command:
+   `python manage.py migrate && python manage.py runserver 0.0.0.0:$PORT`
+4. Add the `PORT` environment variable if your platform requires it.
+
+Note: For production deployments you should use a proper WSGI server (e.g., Gunicorn) and configure static/media hosting. The demo steps above are enough to host a live link for a resume.
+
 Features
 
 MRI Image Upload: Users can upload MRI images directly to the platform.
